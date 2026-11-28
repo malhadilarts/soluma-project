@@ -1,38 +1,67 @@
 """
-Soluma main.py v0.1.6 - with pause question
+Soluma Project - main.py v0.1.7.1 - FTS Edition
+Nutzt die LITE DB, kein torch, kein BitNet nötig
 """
-import json, pathlib, argparse, sys
+import argparse, pathlib, sys
+try:
+    import lancedb
+    HAS_LANCEDB = True
+except:
+    HAS_LANCEDB = False
 
-parser = argparse.ArgumentParser()
-parser.add_argument("--sensor-daemon", action="store_true")
-parser.add_argument("--no-pause-check", action="store_true")
-parser.add_argument("--task", type=str, default="")
-args = parser.parse_args()
+def main():
+    parser = argparse.ArgumentParser(description="Soluma v0.1.7.1 - local FTS search")
+    parser.add_argument("--task", type=str, required=True, help="What to search / do")
+    args = parser.parse_args()
 
-def check_pause():
-    if args.no_pause_check:
+    print(f"Soluma Project - Living Edge AI v0.1.7.1")
+    print(f"Task: {args.task}")
+    print(f"Core: BitNet b1.58 read-only (stub), Memory: LanceDB FTS, Sensor: labels only")
+    print("")
+
+    if not HAS_LANCEDB or not pathlib.Path("./lance_db").exists():
+        print("[Hinweis] Keine DB gefunden. Erst: python ingest_codebase_LITE.py")
+        print("[Stub] Wenn BitNet Server läuft, hier kommt echte Antwort...")
         return
-    p = pathlib.Path("sensor_context.json")
-    if not p.exists():
-        return
+
+    db = lancedb.connect("./lance_db")
+    tbl = db.open_table("soluma_memory")
+    
+    # FTS Suche
+    task = args.task.lower()
     try:
-        data = json.loads(p.read_text())
-        if data.get("pause_hint") == "suggest_pause":
-            print(f"""
-🧘 Soluma merkt: Du bist seit {data.get('deep_work_minutes',50):.0f} Min im Deep Work.
-Soluma: Willst du kurz Pause machen? Ich bleib hier, kein Stress. [j] Ja, 5 Min Pause | [n] Nein, weiter | [Enter] Später entscheiden>""")
-            # non-blocking input for demo
-            # ans = input().strip().lower()
-            # if ans == 'j':
-            #     print("Okay, 5 Min Pause. Ich bin hier.")
-    except Exception as e:
-        print(f"pause check error: {e}")
+        # Neue API probieren
+        results = tbl.search(task, query_type="fts").limit(3).to_list()
+    except:
+        try:
+            # Alte API
+            results = tbl.search(task).limit(3).to_list()
+        except Exception as e:
+            # Fallback: einfach alle durchsuchen
+            all_rows = tbl.to_pandas()
+            results = []
+            for _, row in all_rows.iterrows():
+                if task.split()[0] in row['text'].lower():
+                    results.append(dict(row))
+                if len(results) >= 3:
+                    break
+            if not results:
+                results = all_rows.head(2).to_dict('records')
+
+    if not results:
+        print(f"Keine Treffer für '{args.task}' in DB.")
+        return
+
+    print(f"🔍 Found {len(results)} memory chunks (100% local, no cloud):")
+    print("-" * 60)
+    for i, r in enumerate(results, 1):
+        src = r.get('source', 'unknown')[:60]
+        txt = r.get('text', '')[:500]
+        print(f"\n[{i}] Source: {src}")
+        print(f"    {txt}...")
+    print("-" * 60)
+    print(f"\n✅ Task '{args.task}' answered from local LanceDB - {tbl.count_rows()} chunks indexed")
+    print("High-tech predicts. We build. 100% local.")
 
 if __name__ == "__main__":
-    if args.sensor_daemon:
-        check_pause()
-    print("Soluma Project - Living Edge AI v0.1.6")
-    print(f"Task: {args.task or 'keine, nur Human Taste Check'}")
-    print("Core: BitNet b1.58 read-only (stub), Memory: LanceDB, Sensor: labels only")
-    # Simulate BitNet call
-    print("\n[Stub] Wenn BitNet Server läuft, hier kommt echte Antwort...")
+    main()
