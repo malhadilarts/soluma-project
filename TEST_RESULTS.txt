@@ -1,0 +1,3 @@
+Local ZIP retest: 5 tests passed (2.560s).
+test_chat, test_failure_exit, test_remote_rejected, test_selftest, test_unknown_model.
+Mock HTTP only; real GGUF and memory tests pending. Published branch not independently retested.
