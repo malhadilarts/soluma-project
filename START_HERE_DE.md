@@ -1,57 +1,23 @@
-# Soluma Project - START HERE DE v0.1.7
+# SOLUMA 0.1.8-rc1 | Lokale Inferenz
+Python 3.10+ und separat installierter kompatibler Modellserver. Keine zusätzlichen Python-Pakete für reine Inferenz.
 
-## 10-Minuten Start auf deinem Laptop - kein Neukauf, kein Vor-Ort nötig
-
-Du brauchst nur: deinen vorhandenen Laptop (8-16GB reicht), Ubuntu/Windows, Python 3.10+
-
-### Teil 1: Entpacken
-```bash
-unzip soluma-project-v0.1.7-final.zip -d soluma-project
-cd soluma-project
-pip install -r requirements.txt
+1. Runtime von https://github.com/ggml-org/llama.cpp/releases beziehen. In PowerShell im Runtime-Verzeichnis:
+```powershell
+.\llama-server.exe -m "C:\models\your-model.gguf" -t 6 -c 2048 -ngl 0 --host 127.0.0.1 --port 8080
 ```
-
-### Teil 2: 3 Terminals - läuft 100% lokal, offline
-
-Terminal 1 - Sensor (nur Labels, privat):
-```bash
-python sensor_daemon.py
+Linux: ./llama-server und tatsächlichen Modellpfad verwenden. Laden abwarten. BitNet kann eine spezielle Runtime oder einen Adapter benötigen.
+2. Zweites Terminal im SOLUMA-Branch-Ordner:
 ```
-Schreibt alle 5 Sek sensor_context.json mit pause_hint
-
-Terminal 2 - Memory füllen:
-```bash
-python ingest_codebase.py ./src
+python main.py --version
+python main.py --self-test --base-url http://127.0.0.1:8080/v1
+python main.py --task "Hallo SOLUMA" --base-url http://127.0.0.1:8080/v1
 ```
-
-Terminal 3 - Fragen stellen + Pause-Check:
-```bash
-python main.py --sensor-daemon --task "deine Aufgabe"
+API benötigt /v1/models und /v1/chat/completions. Ohne URL werden Ports 8080, 1234, 11434 geprüft. Explizite URL empfohlen. Bei mehreren Modellen --model MODELL_ID. Nur Loopback-HTTP ohne Proxy oder Weiterleitung. Server muss lokal rechnen. Bei langsamer CPU --timeout erhöhen.
+3. Optionales Gedächtnis mit neuer Datenbank:
 ```
-
-Nach 50 Min deep_work:
+python -m pip install -r requirements-memory.txt
+python ingest_memory.py . --db rc1_memory
+python main.py --task "SOLUMA" --memory --db rc1_memory
 ```
-🧘 Soluma merkt: Du bist seit 50 Min im Deep Work.
-Soluma: Willst du kurz Pause machen? Ich bleib hier, kein Stress. [j]/[n]/[Enter]
-```
-Kein Zwang. Mit --no-pause-check abschaltbar.
-
-### Teil 3: Human Taste Benchmark (Gegenentwurf zu TasteVal)
-```bash
-python human_taste_benchmark.py
-```
-Ergebnis: 4/4 = 100% Selbstbestimmung vs TasteVal 2.3x faster
-
-### Was ist neu in v0.1.7:
-- pause_hint: none / suggest_pause / pause_needed
-- Human Taste Benchmark: Goal Refusal, Pause Taste, Explainability, Autonomy 1.0x
-- Poster final mit richtig rumstehendem ThinkPad
-- Alles remote machbar, kein Einkaufen, kein Rumlaufen nötig
-
-### Sichern gegen Chat-Verlust:
-GitHub ist dein Autosave. Nach jeder Änderung:
-```bash
-git add . && git commit -m "autosave" && git push
-```
-
-Viel Spaß - High-tech prognostiziert, wir bauen.
+Nur gewünschte Dateien indexieren. --replace nur nach Sicherung. --memory-only sucht ohne Inferenz. Alter Sensor simuliert Timer.
+4. python -m unittest -v test_bridge prüft simulierten HTTP-Server. Reale GGUF-, Windows- und LanceDB-Tests offen. Kein stiller Stub-Fallback. Modellname, Runtime-Version, OS und Fehler ohne Geheimnisse melden.

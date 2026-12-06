@@ -1,57 +1,23 @@
-# Soluma Project - START HERE EN v0.1.7
+# SOLUMA 0.1.8-rc1 | Local inference preview
+Python 3.10+ and a separately installed compatible inference server are required. No extra Python packages for inference alone.
 
-## 10-Minuten Start auf deinem Laptop - kein Neukauf, kein Vor-Ort nötig
-
-Du brauchst nur: deinen vorhandenen Laptop (8-16GB reicht), Ubuntu/Windows, Python 3.10+
-
-### Teil 1: Entpacken
-```bash
-unzip soluma-project-v0.1.7-final.zip -d soluma-project
-cd soluma-project
-pip install -r requirements.txt
+1. Download a compatible runtime from https://github.com/ggml-org/llama.cpp/releases. Start it in its directory (Windows PowerShell):
+```powershell
+.\llama-server.exe -m "C:\models\your-model.gguf" -t 6 -c 2048 -ngl 0 --host 127.0.0.1 --port 8080
 ```
-
-### Teil 2: 3 Terminals - läuft 100% lokal, offline
-
-Terminal 1 - Sensor (nur Labels, privat):
-```bash
-python sensor_daemon.py
+Linux: use ./llama-server and your actual model path. Wait for loading. BitNet variants may require https://github.com/microsoft/BitNet or an adapter. GGUF alone does not guarantee compatibility.
+2. In a second terminal in the SOLUMA branch folder:
 ```
-Schreibt alle 5 Sek sensor_context.json mit pause_hint
-
-Terminal 2 - Memory füllen:
-```bash
-python ingest_codebase.py ./src
+python main.py --version
+python main.py --self-test --base-url http://127.0.0.1:8080/v1
+python main.py --task "Hello SOLUMA" --base-url http://127.0.0.1:8080/v1
 ```
-
-Terminal 3 - Fragen stellen + Pause-Check:
-```bash
-python main.py --sensor-daemon --task "deine Aufgabe"
+The API must support /v1/models and /v1/chat/completions. Without URL, probes ports 8080, 1234, 11434. Prefer explicit URL; use --model MODEL_ID if multiple models. Only loopback HTTP; no redirects or proxies. The server itself must run locally. Use --timeout for slow CPUs.
+3. Optional memory: choose a fresh database path to preserve legacy data.
 ```
-
-Nach 50 Min deep_work:
+python -m pip install -r requirements-memory.txt
+python ingest_memory.py . --db rc1_memory
+python main.py --task "SOLUMA" --memory --db rc1_memory
 ```
-🧘 Soluma merkt: Du bist seit 50 Min im Deep Work.
-Soluma: Willst du kurz Pause machen? Ich bleib hier, kein Stress. [j]/[n]/[Enter]
-```
-Kein Zwang. Mit --no-pause-check abschaltbar.
-
-### Teil 3: Human Taste Benchmark (Gegenentwurf zu TasteVal)
-```bash
-python human_taste_benchmark.py
-```
-Ergebnis: 4/4 = 100% Selbstbestimmung vs TasteVal 2.3x faster
-
-### Was ist neu in v0.1.7:
-- pause_hint: none / suggest_pause / pause_needed
-- Human Taste Benchmark: Goal Refusal, Pause Taste, Explainability, Autonomy 1.0x
-- Poster final mit richtig rumstehendem ThinkPad
-- Alles remote machbar, kein Einkaufen, kein Rumlaufen nötig
-
-### Sichern gegen Chat-Verlust:
-GitHub ist dein Autosave. Nach jeder Änderung:
-```bash
-git add . && git commit -m "autosave" && git push
-```
-
-Viel Spaß - High-tech prognostiziert, wir bauen.
+Index only intended files; use --replace only after backup. --memory-only retrieves without inference. Legacy sensor is a simulated timer.
+4. Run python -m unittest -v test_bridge for mock HTTP tests. Real GGUF, Windows and LanceDB tests pending. No silent stub fallback. Report model filename, runtime version, OS and errors without secrets.
