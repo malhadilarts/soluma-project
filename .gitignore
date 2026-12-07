@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+local_memory/
+rc1_memory/
+lance_db/*
+!lance_db/.gitkeep
+*.gguf
+sensor_context.json
+sensor_context.json.tmp
+soluma_settings.json
+human_taste_latest.json
+human_taste_log.jsonl
+llama_server.log
